@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-821VOb7c2EdGc2EEo8ght0igg45pesgCCVaqvIIQMIY='; style-src 'unsafe-inline' https://fonts.googleapis.com; style-src-attr 'none'; font-src https://fonts.gstatic.com; img-src 'self' blob:; media-src 'none'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HMygBLAJ6PP8IQWBNl1KxqSrJDgSenhxge4nICYyqJs='; script-src-attr 'none'; style-src 'sha256-JaOg6QlB0jm12JeN21GTxYj6EZzGEYJKvKcI9hiUBo0=' https://fonts.googleapis.com; style-src-attr 'none'; font-src https://fonts.gstatic.com; img-src 'self'; media-src 'none'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'; upgrade-insecure-requests">
 <title>Blanck Capital | Brand Assets &amp; Logo Suite</title>
 <meta name="description" content="Official Blanck Capital wordmarks and vector brand assets.">
 <meta name="theme-color" content="#07080B">
@@ -371,70 +371,66 @@ h1 {
 <script>
 (function() {
   var statusEl = document.getElementById('exportStatus');
+  var ASSETS = Object.freeze(Object.assign(Object.create(null), {
+    'blanck-capital-logo-horizontal-dark.svg': Object.freeze({ w: 3200, h: 480, out: 'blanck-capital-logo-horizontal-dark.png' }),
+    'blanck-capital-logo-dark-bg.svg': Object.freeze({ w: 3200, h: 960, out: 'blanck-capital-logo-dark-bg.png' }),
+    'blanck-capital-logo-horizontal-light.svg': Object.freeze({ w: 3200, h: 480, out: 'blanck-capital-logo-horizontal-light.png' }),
+    'blanck-capital-logo-stacked-dark.svg': Object.freeze({ w: 2400, h: 1260, out: 'blanck-capital-logo-stacked-dark.png' }),
+    'blanck-capital-logo-stacked-light.svg': Object.freeze({ w: 2400, h: 1260, out: 'blanck-capital-logo-stacked-light.png' }),
+    'blanck-capital-monochrome-white.svg': Object.freeze({ w: 3200, h: 480, out: 'blanck-capital-monochrome-white.png' }),
+    'blanck-capital-monochrome-black.svg': Object.freeze({ w: 3200, h: 480, out: 'blanck-capital-monochrome-black.png' })
+  }));
   function setStatus(msg) {
     if (statusEl) statusEl.textContent = msg;
   }
-  function exportPNG(svgUrl, targetW, targetH, filename) {
-    if (!/^[a-z0-9-]+\.svg$/.test(svgUrl || '') || !/^[a-z0-9-]+\.png$/.test(filename || '')) {
+  function exportPNG(svgUrl) {
+    var asset = ASSETS[svgUrl];
+    if (!asset) {
       setStatus('Export failed: invalid asset filename.');
       return;
     }
-    if (!Number.isFinite(targetW) || !Number.isFinite(targetH) || targetW < 1 || targetH < 1 || targetW > 8192 || targetH > 8192) {
-      setStatus('Export failed: invalid export dimensions.');
-      return;
-    }
-    setStatus('Exporting ' + filename + '…');
-    fetch(svgUrl, { credentials: 'same-origin' })
-      .then(function(r) {
-        if (!r.ok) throw new Error('HTTP ' + r.status);
-        return r.text();
-      })
-      .then(function(svgText) {
-        var blob = new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' });
-        var url = URL.createObjectURL(blob);
-        var img = new Image();
-        img.onload = function() {
-          URL.revokeObjectURL(url);
-          var cv = document.createElement('canvas');
-          cv.width = targetW;
-          cv.height = targetH;
-          var ctx = cv.getContext('2d');
-          if (!ctx) {
-            setStatus('Export failed: canvas unavailable.');
+    setStatus('Exporting ' + asset.out + '…');
+    var img = new Image();
+    img.onload = function() {
+      var cv = document.createElement('canvas');
+      cv.width = asset.w;
+      cv.height = asset.h;
+      var ctx = cv.getContext('2d');
+      if (!ctx) {
+        setStatus('Export failed: canvas unavailable.');
+        return;
+      }
+      ctx.clearRect(0, 0, asset.w, asset.h);
+      ctx.drawImage(img, 0, 0, asset.w, asset.h);
+      try {
+        cv.toBlob(function(pngBlob) {
+          if (!pngBlob) {
+            setStatus('Export failed: unable to encode PNG.');
             return;
           }
-          ctx.clearRect(0, 0, targetW, targetH);
-          ctx.drawImage(img, 0, 0, targetW, targetH);
-
-          cv.toBlob(function(pngBlob) {
-            if (!pngBlob) {
-              setStatus('Export failed: unable to encode PNG.');
-              return;
-            }
-            var pngUrl = URL.createObjectURL(pngBlob);
-            var a = document.createElement('a');
-            a.href = pngUrl;
-            a.download = filename;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            setStatus('Downloaded ' + filename + '.');
-            setTimeout(function() { URL.revokeObjectURL(pngUrl); }, 1000);
-          }, 'image/png');
-        };
-        img.onerror = function() {
-          URL.revokeObjectURL(url);
-          setStatus('Export failed: could not decode SVG.');
-        };
-        img.src = url;
-      })
-      .catch(function(err) {
-        setStatus('Export failed: ' + (err && err.message ? err.message : 'unknown error'));
-      });
+          var pngUrl = URL.createObjectURL(pngBlob);
+          var a = document.createElement('a');
+          a.href = pngUrl;
+          a.download = asset.out;
+          a.rel = 'noopener';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setStatus('Downloaded ' + asset.out + '.');
+          setTimeout(function() { URL.revokeObjectURL(pngUrl); }, 10000);
+        }, 'image/png');
+      } catch (err) {
+        setStatus('Export failed: unable to encode PNG.');
+      }
+    };
+    img.onerror = function() {
+      setStatus('Export failed: could not decode SVG.');
+    };
+    img.src = svgUrl;
   }
   document.querySelectorAll('button[data-svg]').forEach(function(btn) {
     btn.addEventListener('click', function() {
-      exportPNG(btn.getAttribute('data-svg'), Number(btn.getAttribute('data-w')), Number(btn.getAttribute('data-h')), btn.getAttribute('data-out'));
+      exportPNG(btn.getAttribute('data-svg'));
     });
   });
 })();

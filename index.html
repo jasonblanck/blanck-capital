@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Du+OJKJSbdUgz5nrHeWWINvez6XKDDU/tyj/5c2uvwo=' 'sha256-2kWiGUrOJ6DIE2Rj6L5S5LEei9f4Q++kOsdQIbvJ2w0='; style-src 'unsafe-inline' https://fonts.googleapis.com; style-src-attr 'none'; font-src https://fonts.gstatic.com; img-src 'self'; media-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Du+OJKJSbdUgz5nrHeWWINvez6XKDDU/tyj/5c2uvwo=' 'sha256-jznvOubLyfYOmySscL7w8+Wl1KNFrtS5OENnorHgckQ='; script-src-attr 'none'; style-src 'sha256-J1/XrcOwIbzHtvcoP74S0udRXm8Fw8S41VUlZrVW/cs=' https://fonts.googleapis.com; style-src-attr 'none'; font-src https://fonts.gstatic.com; img-src 'self'; media-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'; upgrade-insecure-requests">
 <title>Blanck Capital | Private Family Office</title>
 <meta name="description" content="Blanck Capital is a private family office based in New York, backing the founders, ideas, and companies defining the next century.">
 <meta name="author" content="Jason K. Blanck">
@@ -281,7 +281,7 @@
       "name": "Blanck Capital | Private Family Office",
       "description": "Blanck Capital is a private family office based in New York, backing the founders, ideas, and companies defining the next century.",
       "url": "https://blanckcapital.com/",
-      "dateModified": "2026-11-20",
+      "dateModified": "2026-12-03",
       "inLanguage": "en-US",
       "isPartOf": {
         "@id": "https://blanckcapital.com/#website"
@@ -1388,7 +1388,7 @@ body{font-feature-settings:"kern","liga","calt"}
   if (yr) yr.textContent = new Date().getFullYear();
 
   // nav: mark the section in view
-  var navMap = {};
+  var navMap = Object.create(null);
   document.querySelectorAll('.nav-links a[href^="#"]').forEach(function(a){ navMap[a.getAttribute('href').slice(1)] = a; });
   if ('IntersectionObserver' in window) {
     var secIO = new IntersectionObserver(function(entries){
