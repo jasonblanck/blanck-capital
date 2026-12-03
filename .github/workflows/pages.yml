@@ -1,0 +1,91 @@
+name: Deploy static site to GitHub Pages
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Stage public site assets only
+        run: |
+          set -euo pipefail
+          rm -rf _site
+          mkdir -p _site/home _site/investments _site/terms-of-service _site/logos _site/media _site/.well-known
+          cp index.html 404.html CNAME .nojekyll robots.txt sitemap.xml _site/
+          cp .well-known/security.txt _site/.well-known/
+          cp home/index.html _site/home/
+          cp investments/index.html _site/investments/
+          cp terms-of-service/index.html _site/terms-of-service/
+          cp logos/index.html logos/*.svg _site/logos/
+          cp media/* _site/media/
+
+      - name: Verify CSP hashes and JSON-LD
+        run: |
+          python3 - <<'PY'
+          import base64, glob, hashlib, json, re, sys
+
+          errors = []
+          for path in sorted(glob.glob("_site/**/*.html", recursive=True)):
+              with open(path, "r", encoding="utf-8") as fh:
+                  html = fh.read()
+              m_csp = re.search(r'http-equiv="Content-Security-Policy"[^>]*content="([^"]+)"', html)
+              if not m_csp:
+                  errors.append(f"{path}: missing CSP meta tag")
+                  continue
+              csp = m_csp.group(1)
+              for bad in ("unsafe-inline", "unsafe-eval"):
+                  if bad in csp:
+                      errors.append(f"{path}: disallowed CSP token {bad!r}")
+              for m in re.finditer(r"<script([^>]*)>([\s\S]*?)</script>", html):
+                  if "application/ld+json" in m.group(1):
+                      try:
+                          json.loads(m.group(2))
+                      except Exception as exc:
+                          errors.append(f"{path}: invalid JSON-LD: {exc}")
+                      continue
+                  digest = "sha256-" + base64.b64encode(hashlib.sha256(m.group(2).encode("utf-8")).digest()).decode("ascii")
+                  if digest not in csp:
+                      errors.append(f"{path}: script hash {digest} missing from CSP")
+              for m in re.finditer(r"<style([^>]*)>([\s\S]*?)</style>", html):
+                  digest = "sha256-" + base64.b64encode(hashlib.sha256(m.group(2).encode("utf-8")).digest()).decode("ascii")
+                  if digest not in csp:
+                      errors.append(f"{path}: style hash {digest} missing from CSP")
+
+          if errors:
+              for err in errors:
+                  print("ERROR:", err, file=sys.stderr)
+              sys.exit(1)
+          print("All staged HTML files passed CSP hash and JSON-LD checks.")
+          PY
+
+      - name: Setup Pages
+        uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
+        with:
+          path: "_site"
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
